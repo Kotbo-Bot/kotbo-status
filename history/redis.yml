@@ -1,7 +1,7 @@
 url: https://api.kotbo.fr/health/redis
 status: up
 code: 200
-responseTime: 229
-lastUpdated: 2026-12-09T07:31:00.327Z
+responseTime: 517
+lastUpdated: 2026-12-10T11:07:26.579Z
 startTime: 2026-07-06T23:11:10.911Z
 generator: Upptime <https://github.com/upptime/upptime>
