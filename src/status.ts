@@ -6,7 +6,8 @@ export type ServiceId = (typeof SERVICES)[number];
 /** `down` : minutes de panne. `ms` : temps de réponse moyen sur `n` mesures. Un jour absent n'a pas été surveillé. */
 export interface Day { down: number; ms: number; n: number }
 export interface Service { up: boolean; days: Record<string, Day> }
-export interface Incident { service: ServiceId; start: string; end: string | null }
+/** `issue` : numéro de l'issue GitHub où l'équipe commente la panne. */
+export interface Incident { service: ServiceId; start: string; end: string | null; issue?: number }
 export interface Status {
   checkedAt: string;
   services: Record<ServiceId, Service>;
@@ -82,31 +83,47 @@ export function applyProbes(status: Status, probes: Probes, now: number): Servic
   return changed;
 }
 
-/** Disponibilité en % sur les jours surveillés, arrondie vers le bas : 99,999 ne s'affiche pas 100. */
-export function uptime(status: Status, id: ServiceId, now: number): number {
+/** Disponibilité en % et nombre de jours surveillés. Arrondie vers le bas : 99,999 ne s'affiche pas 100. */
+export function uptime(status: Status, id: ServiceId, now: number): { percent: number; days: number } {
   const { days } = status.services[id];
   const measured = lastDays(now).filter((key) => days[key]);
   const down = measured.reduce((sum, key) => sum + days[key]!.down, 0);
   const total = measured.reduce((sum, key) => sum + Math.min(DAY, now - Date.parse(key)) / MINUTE, 0);
-  return total ? Math.max(0, Math.floor((1 - down / total) * 10_000) / 100) : 100;
+  const percent = total ? Math.max(0, Math.floor((1 - down / total) * 10_000) / 100) : 100;
+  return { percent, days: measured.length };
 }
 
-export interface Outage { services: ServiceId[]; start: string; end: string | null }
+export interface Outage {
+  services: ServiceId[];
+  start: string;
+  end: string | null;
+  issues: number[];
+  incidents: Incident[];
+}
 
 /** Des services tombés à moins de dix minutes d'écart forment une seule panne. Plus récente d'abord. */
 export function groupIncidents(incidents: Incident[]): Outage[] {
   const outages: Outage[] = [];
-  for (const { service, start, end } of incidents.toSorted((a, b) => a.start.localeCompare(b.start))) {
-    const last = outages.at(-1);
-    if (last && Date.parse(start) - Date.parse(last.start) < 10 * MINUTE) {
-      if (!last.services.includes(service)) last.services.push(service);
-      last.end = last.end && end ? (last.end > end ? last.end : end) : null;
+  for (const incident of incidents.toSorted((a, b) => a.start.localeCompare(b.start))) {
+    const { service, start, end, issue } = incident;
+    let outage = outages.at(-1);
+    if (outage && Date.parse(start) - Date.parse(outage.start) < 10 * MINUTE) {
+      outage.end = outage.end && end ? (outage.end > end ? outage.end : end) : null;
     } else {
-      outages.push({ services: [service], start, end });
+      outage = { services: [], start, end, issues: [], incidents: [] };
+      outages.push(outage);
     }
+    if (!outage.services.includes(service)) outage.services.push(service);
+    if (issue && !outage.issues.includes(issue)) outage.issues.push(issue);
+    outage.incidents.push(incident);
   }
   return outages.reverse();
 }
+
+/** Pannes qui ont touché ce service ce jour-là. */
+export const outagesOn = (outages: Outage[], id: ServiceId, key: string) =>
+  outages.filter(({ incidents }) =>
+    incidents.some(({ service, start, end }) => service === id && start.slice(0, 10) <= key && (!end || end.slice(0, 10) >= key)));
 
 export function duration(from: string, to: string): string {
   const total = Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / MINUTE));

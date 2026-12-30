@@ -1,7 +1,17 @@
 import type { ServiceId } from './status.ts';
 
-const requested = new URLSearchParams(location.search).get('lang') ?? navigator.language;
-export const lang: 'fr' | 'en' = requested.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+/** Langue de l'adresse (`?lang=`), sinon le dernier choix, sinon celle du navigateur. */
+function requestedLanguage(): string {
+  const chosen = new URLSearchParams(location.search).get('lang');
+  try {
+    if (chosen) localStorage.setItem('lang', chosen);
+    return chosen ?? localStorage.getItem('lang') ?? navigator.language;
+  } catch {
+    return chosen ?? navigator.language;
+  }
+}
+
+export const lang: 'fr' | 'en' = requestedLanguage().toLowerCase().startsWith('fr') ? 'fr' : 'en';
 
 const fr = {
   title: 'État des services Kotbo',
@@ -14,18 +24,27 @@ const fr = {
   failed: "Impossible de récupérer l'état des services.",
   retry: 'Réessayer',
   services: 'Services',
-  servicesHelp: 'Une barre par jour, sur 90 jours. En gris, aucune mesure.',
+  servicesHelp: 'Une barre par jour. En gris, aucune mesure. Clique sur une barre orange ou rouge pour voir ce qui s'est passé.',
   up: 'En ligne',
   outage: 'En panne',
-  uptime: (value: string) => `${value} sur 90 jours`,
+  uptime: (value: string, days: number) => `${value} sur ${days} jours mesurés`,
   dayUp: 'aucune panne',
   dayDown: (length: string) => `${length} de panne`,
   noData: 'pas de mesure',
   response: 'Temps de réponse',
   responseHelp: 'Moyenne par jour, sur 30 jours.',
-  incidents: 'Pannes passées',
+  incidents: 'Pannes',
   noIncident: 'Aucune panne enregistrée.',
   ongoing: 'en cours',
+  details: 'Voir ce qui se passe',
+  since: (start: string) => `depuis le ${start}`,
+  period: (start: string, end: string) => `du ${start} au ${end}`,
+  messages: "Messages de l'équipe",
+  messagesLoading: 'Chargement des messages',
+  messagesFailed: 'Messages indisponibles pour le moment. Tu peux les lire sur GitHub.',
+  noMessage: 'Aucun message pour cette panne.',
+  issue: (number: number) => `Issue #${number} sur GitHub`,
+  close: 'Fermer',
   website: 'Site',
   support: 'Aide sur Discord',
   other: { label: 'English', href: '?lang=en', lang: 'en' },
@@ -42,18 +61,27 @@ const en: typeof fr = {
   failed: 'Could not load service status.',
   retry: 'Try again',
   services: 'Services',
-  servicesHelp: 'One bar per day, over 90 days. Gray means no data.',
+  servicesHelp: 'One bar per day. Gray means no data. Select an orange or red bar to see what happened.',
   up: 'Online',
   outage: 'Down',
-  uptime: (value) => `${value} over 90 days`,
+  uptime: (value, days) => `${value} over ${days} measured days`,
   dayUp: 'no outage',
   dayDown: (length) => `down for ${length}`,
   noData: 'no data',
   response: 'Response time',
   responseHelp: 'Daily average, over 30 days.',
-  incidents: 'Past outages',
+  incidents: 'Outages',
   noIncident: 'No outage recorded.',
   ongoing: 'ongoing',
+  details: "See what's going on",
+  since: (start) => `since ${start}`,
+  period: (start, end) => `${start} to ${end}`,
+  messages: 'Team updates',
+  messagesLoading: 'Loading updates',
+  messagesFailed: 'Updates are unavailable right now. You can read them on GitHub.',
+  noMessage: 'No update for this outage.',
+  issue: (number) => `Issue #${number} on GitHub`,
+  close: 'Close',
   website: 'Website',
   support: 'Help on Discord',
   other: { label: 'Français', href: '?lang=fr', lang: 'fr' },

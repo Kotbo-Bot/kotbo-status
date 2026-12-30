@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { applyProbes, duration, groupIncidents, readHealth, SERVICES, uptime, type Probes, type Status } from './status.ts';
+import { applyProbes, duration, groupIncidents, outagesOn, readHealth, SERVICES, uptime, type Probes, type Status } from './status.ts';
 
 const at = (iso: string) => Date.parse(iso);
 const blank = (): Status => ({
@@ -22,8 +22,8 @@ test('une panne à cheval sur minuit est répartie sur les deux jours', () => {
     { service: 'redis', start: '2026-12-10T23:50:00.000Z', end: '2026-12-11T00:20:00.000Z' },
   ]);
   expect(status.services.bot.days['2026-12-11']!.down).toBe(0);
-  expect(uptime(status, 'bot', at('2026-12-11T00:20:00Z'))).toBe(100);
-  expect(uptime(status, 'redis', at('2026-12-11T00:20:00Z'))).toBeLessThan(100);
+  expect(uptime(status, 'bot', at('2026-12-11T00:20:00Z'))).toEqual({ percent: 100, days: 2 });
+  expect(uptime(status, 'redis', at('2026-12-11T00:20:00Z')).percent).toBeLessThan(100);
 });
 
 test('le temps de réponse est moyenné et les vieux jours sont purgés', () => {
@@ -43,11 +43,15 @@ test("une panne de Redis ne fait pas tomber l'API", () => {
 });
 
 test('les incidents simultanés sont regroupés, ouverts tant que l’un l’est', () => {
-  const [recent, old] = groupIncidents([
-    { service: 'api', start: '2026-12-02T10:00:00Z', end: null },
-    { service: 'redis', start: '2026-12-02T10:01:00Z', end: '2026-12-02T10:30:00Z' },
+  const outages = groupIncidents([
+    { service: 'api', start: '2026-12-02T10:00:00Z', end: null, issue: 7 },
+    { service: 'redis', start: '2026-12-02T10:01:00Z', end: '2026-12-02T10:30:00Z', issue: 7 },
     { service: 'bot', start: '2026-12-01T10:00:00Z', end: '2026-12-01T11:05:00Z' },
   ]);
-  expect(recent).toEqual({ services: ['api', 'redis'], start: '2026-12-02T10:00:00Z', end: null });
+  const [recent, old] = outages;
+  expect(recent).toMatchObject({ services: ['api', 'redis'], start: '2026-12-02T10:00:00Z', end: null, issues: [7] });
+  expect(outagesOn(outages, 'api', '2026-12-03')).toEqual([recent!]);
+  expect(outagesOn(outages, 'redis', '2026-12-03')).toEqual([]);
+  expect(outagesOn(outages, 'bot', '2026-12-01')).toEqual([old!]);
   expect(duration(old!.start, old!.end!)).toBe('1 h 5 min');
 });
