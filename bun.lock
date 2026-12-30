@@ -6,7 +6,7 @@
       "name": "kotbo-status",
       "devDependencies": {
         "@fontsource/sn-pro": "^5.3.0",
-        "@kotbo/ui": "^0.1.10",
+        "@kotbo/ui": "^0.1.12",
         "@sveltejs/vite-plugin-svelte": "^7.4.0",
         "chart.js": "^4.6.2",
         "svelte": "^5.63.1",
@@ -71,7 +71,7 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@kotbo/ui": ["@kotbo/ui@0.1.10", "", { "dependencies": { "@getpapillon/papicons": "^0.2.3", "lucide-svelte": "^1.0.1", "react": "^19.3.1" }, "peerDependencies": { "chart.js": "^4.0.0", "svelte": "^5.0.0" }, "optionalPeers": ["chart.js"] }, "sha512-31aNexcw1YN6T1WHtXJT8xJQ0kPiSa6MLR1Ec8lgha7jNT8xgXp8EAMDYJ05nIVzNB+X4I8VAplgf+SisZUYyg=="],
+    "@kotbo/ui": ["@kotbo/ui@0.1.12", "", { "dependencies": { "@getpapillon/papicons": "^0.2.3", "lucide-svelte": "^1.0.1", "react": "^19.3.1" }, "peerDependencies": { "chart.js": "^4.0.0", "svelte": "^5.0.0" }, "optionalPeers": ["chart.js"] }, "sha512-qnEZbCK3yqeU0rHsZA+s5eu2DDcuP+/2HhbVyeYwDeRcijl7WfzhxMmEYh13GjYoVe4dMQF2DPeQ28b0epAy0w=="],
 
     "@kurkle/color": ["@kurkle/color@0.6.7", "", {}, "sha512-haXpREVo4Yu/30qaeJrB955ArXRQWMtI+mtcGfxOwsq2awXMM5kaYzatnsfbVYKhMOucQ9zzMhNCEQn6jGE7LQ=="],
 

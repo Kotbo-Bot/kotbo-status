@@ -1,0 +1,12 @@
+/*
+ * Kotbo UI est écrit pour la remise à zéro de Tailwind, que le dashboard charge et pas cette page :
+ * sans elle, boutons et titres gardent l'habillage brut du navigateur.
+ * `:where` ne pèse rien : toute autre règle passe devant.
+ */
+:where(*, ::before, ::after) { box-sizing: border-box; margin: 0; padding: 0; border: 0 solid; }
+:where(button, input, select, textarea) { font: inherit; letter-spacing: inherit; color: inherit; background: transparent; }
+:where(h1, h2, h3, h4) { font-size: inherit; font-weight: inherit; }
+:where(a) { color: inherit; text-decoration: inherit; }
+:where(ul, ol) { list-style: none; }
+:where(table) { border-collapse: collapse; }
+:where(img, svg, canvas) { display: block; max-width: 100%; }
