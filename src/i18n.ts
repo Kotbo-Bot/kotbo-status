@@ -40,6 +40,7 @@ const fr = {
   messagesFailed: 'Messages indisponibles pour le moment. Tu peux les lire sur GitHub.',
   issue: (number: number) => `Issue #${number} sur GitHub`,
   close: 'Fermer',
+  language: 'Langue',
   subscribe: 'Être prévenu sur Discord',
   available: (value: string) => `${value} de disponibilité`,
   quietDay: 'Aucun incident.',
@@ -58,7 +59,6 @@ const fr = {
   team: "L'équipe Kotbo",
   website: 'Site',
   support: 'Aide sur Discord',
-  other: { label: 'English', href: '?lang=en', lang: 'en' },
 };
 
 const en: typeof fr = {
@@ -88,6 +88,7 @@ const en: typeof fr = {
   messagesFailed: 'Updates are unavailable right now. You can read them on GitHub.',
   issue: (number) => `Issue #${number} on GitHub`,
   close: 'Close',
+  language: 'Language',
   subscribe: 'Get updates on Discord',
   available: (value) => `${value} uptime`,
   quietDay: 'No incidents reported.',
@@ -106,7 +107,6 @@ const en: typeof fr = {
   team: 'Kotbo team',
   website: 'Website',
   support: 'Help on Discord',
-  other: { label: 'Français', href: '?lang=fr', lang: 'fr' },
 };
 
 export const t = { fr, en }[lang];

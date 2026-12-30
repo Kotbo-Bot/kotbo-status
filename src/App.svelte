@@ -101,7 +101,9 @@
   <header>
     <nav class="column">
       <a href="https://dash.kotbo.fr">Dashboard</a>
-      <a href={t.other.href} hreflang={t.other.lang} lang={t.other.lang}>{t.other.label}</a>
+      {#await import('./LangMenu.svelte') then { default: LangMenu }}
+        <LangMenu />
+      {/await}
     </nav>
     <a class="brand" href="https://kotbo.fr"><KotboMark size={64} alt="" /> Kotbo</a>
   </header>
@@ -223,7 +225,7 @@
 
   /* Bandeau de marque, aux bleus du logo. */
   header { background: linear-gradient(150deg, #003366, #001a33 70%); color: #fff; padding-bottom: 3rem; }
-  nav { display: flex; justify-content: flex-end; gap: 1.25rem; padding-top: 0.75rem; }
+  nav { display: flex; align-items: center; justify-content: flex-end; gap: 1.25rem; min-height: 2.75rem; padding-top: 0.75rem; }
   nav a { padding: 0.5rem 0; color: #cbd8e6; font-size: 0.875rem; text-decoration: none; }
   nav a:hover { color: #fff; text-decoration: underline; }
   .brand { display: flex; width: fit-content; align-items: center; gap: 1rem; margin: 1.5rem auto 0; color: #fff; font-size: 2.75rem; font-weight: 700; text-decoration: none; }
