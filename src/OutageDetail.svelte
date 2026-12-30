@@ -91,9 +91,6 @@
 {/if}
 
 <style>
-  /* La feuille de Kotbo UI suppose la remise à zéro de Tailwind, absente ici. */
-  :global(.sheet__grabber), :global(.sheet__close) { padding: 0; border: 0; background: none; }
-  :global(.sheet__title), :global(.sheet__subtitle) { margin: 0; }
   .sheet-detail { padding: 0.25rem 0.5rem 1.5rem; }
   article + article { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--outline-variant); }
   h4, p { margin: 0; }
