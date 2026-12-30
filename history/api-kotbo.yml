@@ -1,7 +1,7 @@
 url: https://api.kotbo.fr/health
-status: up
-code: 200
-responseTime: 468
-lastUpdated: 2026-12-29T04:34:28.639Z
+status: down
+code: 503
+responseTime: 233
+lastUpdated: 2026-12-30T02:50:18.872Z
 startTime: 2026-07-06T23:11:08.766Z
 generator: Upptime <https://github.com/upptime/upptime>
