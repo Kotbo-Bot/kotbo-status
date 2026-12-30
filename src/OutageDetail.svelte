@@ -101,6 +101,7 @@
   .services { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0.75rem 0 0; padding: 0; list-style: none; }
   .services li { padding: 0.25rem 0.625rem; border-radius: 0.5rem; background: var(--surface-container); font-size: 0.8125rem; }
   .services span, .muted, .who { color: var(--on-surface-variant); font-size: 0.8125rem; }
+  .services span { margin-left: 0.375rem; }
 
   ol { margin: 1.5rem 0 0; padding: 0; list-style: none; }
   ol li { position: relative; padding: 0 0 1.25rem 1.75rem; }
