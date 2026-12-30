@@ -202,6 +202,9 @@
   nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; }
   nav .btn { text-decoration: none; }
   .segmented__option { text-decoration: none; }
+  @media (min-width: 48rem) {
+    header .segmented__option { min-height: 1.625rem; padding: 0 0.625rem; }
+  }
   header .segmented__option[aria-current="true"] { background: var(--surface-container-highest); color: var(--on-surface); }
   .app-tooltip { width: max-content; transform: translateX(-50%); }
   .day--active { transform: scaleY(1.2); }
