@@ -1,0 +1,36 @@
+name: Surveillance
+
+on:
+  # GitHub espace souvent ce cron de plusieurs heures : le Worker de trigger/ tient la vraie cadence.
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          ref: data
+          path: data
+      - uses: oven-sh/setup-bun@v2
+      - run: bun monitor/check.ts data/status.json
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.NOTIFICATION_DISCORD_WEBHOOK_URL }}
+      # Un seul commit, réécrit à chaque passage : le dépôt ne grossit pas.
+      - working-directory: data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet --all --amend --reset-author -m "État des services"
+          git push --quiet --force origin HEAD:data
