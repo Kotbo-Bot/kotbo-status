@@ -1,0 +1,175 @@
+<script lang="ts">
+  import { KotboMark, ListGroup } from '@kotbo/ui';
+  import { Sparkline } from '@kotbo/ui/analytics';
+  import { onMount } from 'svelte';
+  import { ago, dateTime, dayLabel, lang, list, percent, t } from './i18n.ts';
+  import {
+    duration, groupIncidents, HEALTH_URL, lastDays, MINUTE, readHealth, SERVICES, uptime,
+    type Day, type ServiceId, type Status,
+  } from './status.ts';
+
+  const DATA_URL = 'https://raw.githubusercontent.com/Kotbo-Bot/kotbo-status/data/status.json';
+  const MEASURED = ['dashboard', 'api'] as const;
+
+  let status = $state.raw<Status>();
+  let live = $state.raw<Partial<Record<ServiceId, boolean>>>();
+  let failed = $state(false);
+  let now = $state(Date.now());
+
+  const isUp = (id: ServiceId) => live?.[id] ?? status!.services[id].up;
+  const down = $derived(status ? SERVICES.filter((id) => !isUp(id)) : []);
+  const outages = $derived(status ? groupIncidents(status.incidents) : []);
+  const names = (ids: readonly ServiceId[]) => list(ids.map((id) => t.names[id]));
+
+  const getJson = (url: string) =>
+    fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(10_000) }).then((response) => response.json());
+
+  async function refresh() {
+    // Un échec du direct peut venir du réseau du visiteur : on garde alors l'avis du moniteur.
+    const [data, health] = await Promise.allSettled([getJson(DATA_URL), getJson(HEALTH_URL)]);
+    const direct = health.status === 'fulfilled' ? readHealth(health.value) : undefined;
+    live = direct?.api ? direct : undefined;
+    if (data.status === 'fulfilled' && data.value?.services) status = data.value;
+    failed = !status;
+    now = Date.now();
+  }
+
+  onMount(() => {
+    document.documentElement.lang = lang;
+    document.title = t.title;
+    refresh();
+    const timer = setInterval(() => document.hidden || refresh(), MINUTE);
+    return () => clearInterval(timer);
+  });
+
+  function dayState(day: Day | undefined) {
+    if (!day) return { tone: 'none', text: t.noData };
+    if (!day.down) return { tone: 'up', text: t.dayUp };
+    const length = duration(new Date(0).toISOString(), new Date(day.down * MINUTE).toISOString());
+    return { tone: day.down < 60 ? 'partial' : 'down', text: t.dayDown(length) };
+  }
+</script>
+
+<div class="page">
+  <header>
+    <a class="brand" href="https://kotbo.fr"><KotboMark size={28} alt="" /> Kotbo</a>
+    <a href="https://dash.kotbo.fr">Dashboard</a>
+  </header>
+
+  <main>
+    <div class="summary" role="status">
+      {#if status}
+        <h1 class:bad={down.length}>{down.length ? t.down(names(down), down.length > 1) : t.allUp}</h1>
+        <p>{live ? t.live : t.checked(ago(Math.max(0, Math.round((now - Date.parse(status.checkedAt)) / MINUTE))))}</p>
+      {:else if failed}
+        <h1>{t.failed}</h1>
+        <button type="button" class="btn btn-tonal" onclick={refresh}>{t.retry}</button>
+      {:else}
+        <h1>{t.loading}</h1>
+      {/if}
+    </div>
+
+    {#if status}
+      {@const { services } = status}
+      <ListGroup title={t.services} footer={t.servicesHelp}>
+        {#each SERVICES as id (id)}
+          {@const value = t.uptime(percent(uptime(status, id, now)))}
+          <div class="list-row list-row--stacked">
+            <div class="line">
+              <span class="list-row__label">{t.names[id]}</span>
+              <span class="state" class:bad={!isUp(id)}>{isUp(id) ? t.up : t.outage}</span>
+            </div>
+            <div class="days" role="img" aria-label={value}>
+              {#each lastDays(now) as key (key)}
+                {@const day = dayState(services[id].days[key])}
+                <span class="day day--{day.tone}" title="{dayLabel(key)} : {day.text}"></span>
+              {/each}
+            </div>
+            <span class="list-row__desc">{value}</span>
+          </div>
+        {/each}
+      </ListGroup>
+
+      <ListGroup title={t.response} footer={t.responseHelp}>
+        {#each MEASURED as id (id)}
+          {@const values = lastDays(now, 30).map((key) => services[id].days[key]).filter((day) => day?.n).map((day) => day!.ms)}
+          <div class="list-row">
+            <span class="list-row__label">{t.names[id]}</span>
+            <span class="list-row__control">
+              <Sparkline {values} color="var(--primary-color)" width={120} height={28} autoScale />
+              <span class="ms">{values.length ? `${values.at(-1)} ms` : t.noData}</span>
+            </span>
+          </div>
+        {/each}
+      </ListGroup>
+
+      <ListGroup title={t.incidents}>
+        {#each outages as outage (outage.start)}
+          <div class="list-row">
+            <span class="list-row__body">
+              <span class="list-row__label">{names(outage.services)}</span>
+              <span class="list-row__desc"><time datetime={outage.start}>{dateTime(outage.start)}</time></span>
+            </span>
+            <span class="list-row__control">{outage.end ? duration(outage.start, outage.end) : t.ongoing}</span>
+          </div>
+        {:else}
+          <div class="list-row">{t.noIncident}</div>
+        {/each}
+      </ListGroup>
+    {/if}
+  </main>
+
+  <footer>
+    <a href="https://kotbo.fr">{t.website}</a>
+    <a href="https://discord.gg/Anh9ed9WRz">{t.support}</a>
+    <a href={t.other.href} hreflang={t.other.lang} lang={t.other.lang}>{t.other.label}</a>
+  </footer>
+</div>
+
+<style>
+  :global(body) {
+    margin: 0;
+    background: var(--background);
+    color: var(--on-background);
+    font-family: var(--font-body);
+  }
+
+  .page {
+    box-sizing: border-box;
+    max-width: 46rem;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: 1.25rem 1rem 2rem;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header, footer, .line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  header a, footer a { padding: 0.5rem 0; color: var(--on-surface-variant); font-size: 0.875rem; text-decoration: none; }
+  header a:hover, footer a:hover { color: var(--on-surface); text-decoration: underline; }
+  header .brand { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--on-surface); font-size: 1rem; font-weight: 700; }
+  footer { justify-content: flex-start; flex-wrap: wrap; margin-top: 2.5rem; }
+
+  main { flex: 1; display: flex; flex-direction: column; gap: 2rem; }
+  .summary { min-height: 5.5rem; padding: 3rem 0 0.5rem; }
+  h1 { margin: 0; font-size: clamp(1.75rem, 6vw, 2.5rem); font-weight: 700; line-height: 1.15; text-wrap: balance; }
+  .summary p { margin: 0.5rem 0 0; color: var(--on-surface-variant); }
+  .summary .btn { margin-top: 1rem; }
+
+  .state { color: var(--primary-color); font-size: 0.875rem; font-weight: 600; }
+  .bad { color: var(--error-color); }
+
+  .days { display: flex; gap: 2px; height: 1.75rem; }
+  .day { flex: 1; border-radius: 2px; background: var(--primary-color); }
+  .day--partial { background: var(--warning-color); }
+  .day--down { background: var(--error-color); }
+  .day--none { background: var(--surface-container-high); }
+  .day:hover { opacity: 0.7; }
+
+  .ms { min-width: 4rem; text-align: right; }
+  .ms, .list-row__control, .list-row__desc { font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 30rem) {
+    .days { gap: 1px; }
+  }
+</style>
