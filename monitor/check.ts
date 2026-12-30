@@ -37,6 +37,45 @@ async function probe(): Promise<Probes> {
   };
 }
 
+async function github(path: string, method: string, body: object): Promise<{ number: number }> {
+  const response = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error(`GitHub a répondu ${response.status}`);
+  return response.json();
+}
+
+/** Ouvre une issue pour les pannes qui n'en ont pas, ferme celles dont tous les services sont revenus. */
+async function trackIssues(status: Status, changed: ServiceId[]) {
+  if (!process.env.GITHUB_TOKEN) return;
+  try {
+    const fresh = status.incidents.filter((incident) => !incident.end && !incident.issue);
+    if (fresh.length) {
+      const names = fresh.map(({ service }) => NAMES[service]).join(', ');
+      const { number } = await github('issues', 'POST', {
+        title: `Panne : ${names}`,
+        body: `Panne détectée automatiquement sur : ${names}.\n\nLes commentaires de l'équipe s'affichent sur https://status.kotbo.fr.`,
+        labels: ['status'],
+      });
+      for (const incident of fresh) incident.issue = number;
+    }
+
+    const back = status.incidents.filter(({ service, end, issue }) => issue && end === status.checkedAt && changed.includes(service));
+    for (const issue of new Set(back.map((incident) => incident.issue!))) {
+      const incidents = status.incidents.filter((incident) => incident.issue === issue);
+      if (incidents.some(({ end }) => !end)) continue;
+      const start = incidents.map((incident) => incident.start).sort()[0]!;
+      await github(`issues/${issue}/comments`, 'POST', { body: `Rétabli après ${duration(start, status.checkedAt)}.` });
+      await github(`issues/${issue}`, 'PATCH', { state: 'closed' });
+    }
+  } catch (error) {
+    console.log(`::warning::Issue GitHub non mise à jour (${error})`);
+  }
+}
+
 async function notify(status: Status, changed: ServiceId[]) {
   const webhook = process.env.DISCORD_WEBHOOK_URL;
   if (!webhook || !changed.length) return;
@@ -76,6 +115,7 @@ for (let retry = 0; retry < 2 && SERVICES.some((id) => !probes[id].up); retry++)
 }
 
 const changed = applyProbes(status, probes, Date.now());
+await trackIssues(status, changed);
 await Bun.write(file, JSON.stringify(status));
 console.log(SERVICES.map((id) => `${id}: ${probes[id].up ? 'up' : 'down'}`).join(', '));
 await notify(status, changed);

@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: monitor
@@ -26,6 +27,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun monitor/check.ts data/status.json
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           DISCORD_WEBHOOK_URL: ${{ secrets.NOTIFICATION_DISCORD_WEBHOOK_URL }}
       # Un seul commit, réécrit à chaque passage : le dépôt ne grossit pas.
       - working-directory: data
