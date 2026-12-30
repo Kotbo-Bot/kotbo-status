@@ -208,7 +208,7 @@
   @media (min-width: 48rem) {
     :global(header .segmented__option) { min-height: 1.625rem; padding: 0 0.625rem; }
   }
-  :global(header .segmented__option[aria-current="true"]), :global(header .segmented__option[aria-checked="true"]) {
+  header .segmented__option[aria-current="true"] {
     background: var(--surface-container-highest);
     color: var(--on-surface);
   }
