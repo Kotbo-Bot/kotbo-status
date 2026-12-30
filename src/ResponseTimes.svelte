@@ -5,7 +5,7 @@
   import { lang, t } from './i18n.ts';
   import { lastDays, type Status } from './status.ts';
 
-  const { status, now }: { status: Status; now: number } = $props();
+  const { status, now, dark }: { status: Status; now: number; dark: boolean } = $props();
 
   configureKotboUi({ locale: lang, messages: t.analytics });
 
@@ -35,7 +35,20 @@
 
 <section>
   <h2 class="list-group__title">{t.response}</h2>
-  <AnalyticsChartCard {metrics} labels={keys.map((key) => shortDate(key))} periodOptions={periods} {period} onPeriodChange={(value) => (period = value)} />
+  <!-- Recréée au changement de thème : le graphique ne relit pas ses couleurs tout seul. -->
+  {#key dark}
+    <AnalyticsChartCard
+      {metrics}
+      labels={keys.map((key) => shortDate(key))}
+      periodOptions={periods}
+      {period}
+      onPeriodChange={(value) => (period = value)}
+      views={[]}
+      smoothable={false}
+      facts={[]}
+      spanGaps={false}
+    />
+  {/key}
 </section>
 
 <style>

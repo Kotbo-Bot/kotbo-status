@@ -1,6 +1,7 @@
 <script lang="ts">
   import { KotboMark, ListGroup } from '@kotbo/ui';
   import { onMount } from 'svelte';
+  import ThemeSwitch from './ThemeSwitch.svelte';
   import { ago, dateTime, dayLabel, lang, list, percent, t } from './i18n.ts';
   import {
     duration, groupIncidents, HEALTH_URL, lastDays, MINUTE, outagesOn, readHealth, SERVICES, uptime,
@@ -14,6 +15,7 @@
   let failed = $state(false);
   let selected = $state.raw<{ title: string; outages: Outage[] }>();
   let now = $state(Date.now());
+  let dark = $state(false);
   /** Jour survolé : il reste actif entre deux barres, jusqu'à ce qu'on quitte la ligne. */
   let tip = $state.raw<{ day: string; text: string; x: number; y: number }>();
 
@@ -75,6 +77,7 @@
           <a class="segmented__option" href="?lang={code}" hreflang={code} aria-current={code === lang}>{code.toUpperCase()}</a>
         {/each}
       </div>
+      <ThemeSwitch bind:dark />
     </nav>
   </header>
 
@@ -137,7 +140,7 @@
       </ListGroup>
 
       {#await import('./ResponseTimes.svelte') then { default: ResponseTimes }}
-        <ResponseTimes {status} {now} />
+        <ResponseTimes {status} {now} {dark} />
       {/await}
 
       <ListGroup title={t.incidents}>
@@ -203,9 +206,12 @@
   nav .btn { text-decoration: none; }
   .segmented__option { text-decoration: none; }
   @media (min-width: 48rem) {
-    header .segmented__option { min-height: 1.625rem; padding: 0 0.625rem; }
+    :global(header .segmented__option) { min-height: 1.625rem; padding: 0 0.625rem; }
   }
-  header .segmented__option[aria-current="true"] { background: var(--surface-container-highest); color: var(--on-surface); }
+  :global(header .segmented__option[aria-current="true"]), :global(header .segmented__option[aria-checked="true"]) {
+    background: var(--surface-container-highest);
+    color: var(--on-surface);
+  }
   .app-tooltip { width: max-content; transform: translateX(-50%); }
   .day--active { transform: scaleY(1.2); }
   footer { justify-content: flex-start; flex-wrap: wrap; margin-top: 2.5rem; }
