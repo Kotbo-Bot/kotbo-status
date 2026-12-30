@@ -1,6 +1,5 @@
 <script lang="ts">
   import { KotboMark, ListGroup } from '@kotbo/ui';
-  import { Sparkline } from '@kotbo/ui/analytics';
   import { onMount } from 'svelte';
   import { ago, dateTime, dayLabel, lang, list, percent, t } from './i18n.ts';
   import {
@@ -9,7 +8,6 @@
   } from './status.ts';
 
   const DATA_URL = 'https://raw.githubusercontent.com/Kotbo-Bot/kotbo-status/data/status.json';
-  const MEASURED = ['dashboard', 'api'] as const;
 
   let status = $state.raw<Status>();
   let live = $state.raw<Partial<Record<ServiceId, boolean>>>();
@@ -71,16 +69,19 @@
     <nav>
       <a href="https://dash.kotbo.fr">Dashboard</a>
       <a class="btn btn-tonal btn-sm" href="https://discord.gg/Anh9ed9WRz">{t.subscribe}</a>
-      {#await import('./LangMenu.svelte') then { default: LangMenu }}
-        <LangMenu />
-      {/await}
+      <!-- Deux langues : un sélecteur suffit. Des liens, car changer de langue recharge la page. -->
+      <div class="segmented" role="group" aria-label={t.language}>
+        {#each ['fr', 'en'] as code (code)}
+          <a class="segmented__option" href="?lang={code}" hreflang={code} aria-current={code === lang}>{code.toUpperCase()}</a>
+        {/each}
+      </div>
     </nav>
   </header>
 
   <main>
-    <div class="summary" role="status">
+    <div class={['banner', down.length > 0 && 'banner--bad', !status && 'banner--idle']} role="status">
       {#if status}
-        <h1 class:bad={down.length}>{down.length ? t.down(names(down), down.length > 1) : t.allUp}</h1>
+        <h1>{down.length ? t.down(names(down), down.length > 1) : t.allUp}</h1>
         <p>{live ? t.live : t.checked(ago(Math.max(0, Math.round((now - Date.parse(status.checkedAt)) / MINUTE))))}</p>
         {#if ongoing.length}
           <button type="button" class="btn btn-tonal" onclick={() => (selected = { title: t.outage, outages: ongoing })}>{t.details}</button>
@@ -135,38 +136,27 @@
         {/each}
       </ListGroup>
 
-      <div class="columns">
-        <ListGroup title={t.response}>
-          {#each MEASURED as id (id)}
-            {@const values = lastDays(now, 30).map((key) => services[id].days[key]).filter((day) => day?.n).map((day) => day!.ms)}
-            <div class="list-row">
-              <span class="list-row__label">{t.names[id]}</span>
-              <span class="list-row__control">
-                <Sparkline {values} color="var(--primary-color)" width={120} height={28} autoScale />
-                <span class="ms">{values.length ? `${values.at(-1)} ms` : t.noData}</span>
-              </span>
-            </div>
-          {/each}
-        </ListGroup>
+      {#await import('./ResponseTimes.svelte') then { default: ResponseTimes }}
+        <ResponseTimes {status} {now} />
+      {/await}
 
-        <ListGroup title={t.incidents}>
-          {#each outages as outage (outage.start)}
-            <button
-              type="button"
-              class="list-row list-row--pressable"
-              onclick={() => (selected = { title: names(outage.services), outages: [outage] })}
-            >
-              <span class="list-row__body">
-                <span class="list-row__label">{names(outage.services)}</span>
-                <span class="list-row__desc"><time datetime={outage.start}>{dateTime(outage.start)}</time></span>
-              </span>
-              <span class="list-row__control">{outage.end ? duration(outage.start, outage.end) : t.ongoing}</span>
-            </button>
-          {:else}
-            <div class="list-row">{t.noIncident}</div>
-          {/each}
-        </ListGroup>
-      </div>
+      <ListGroup title={t.incidents}>
+        {#each outages as outage (outage.start)}
+          <button
+            type="button"
+            class="list-row list-row--pressable"
+            onclick={() => (selected = { title: names(outage.services), outages: [outage] })}
+          >
+            <span class="list-row__body">
+              <span class="list-row__label">{names(outage.services)}</span>
+              <span class="list-row__desc"><time datetime={outage.start}>{dateTime(outage.start)}</time></span>
+            </span>
+            <span class="list-row__control">{outage.end ? duration(outage.start, outage.end) : t.ongoing}</span>
+          </button>
+        {:else}
+          <div class="list-row">{t.noIncident}</div>
+        {/each}
+      </ListGroup>
     {/if}
   </main>
 
@@ -205,26 +195,29 @@
   }
 
   header, footer, .line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-  header a:not(.btn), footer a { padding: 0.5rem 0; color: var(--on-surface-variant); font-size: 0.875rem; text-decoration: none; }
-  header a:not(.btn):hover, footer a:hover { color: var(--on-surface); text-decoration: underline; }
+  header a:not(.btn, .segmented__option), footer a { padding: 0.5rem 0; color: var(--on-surface-variant); font-size: 0.875rem; text-decoration: none; }
+  header a:not(.btn, .segmented__option):hover, footer a:hover { color: var(--on-surface); text-decoration: underline; }
   header .brand { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--on-surface); font-size: 1rem; font-weight: 700; }
   header { flex-wrap: wrap; }
   nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; }
   nav .btn { text-decoration: none; }
+  .segmented__option { text-decoration: none; }
+  header .segmented__option[aria-current="true"] { background: var(--surface-container-highest); color: var(--on-surface); }
   .app-tooltip { width: max-content; transform: translateX(-50%); }
   .day--active { transform: scaleY(1.2); }
   footer { justify-content: flex-start; flex-wrap: wrap; margin-top: 2.5rem; }
 
   main { flex: 1; display: flex; flex-direction: column; gap: 2rem; }
-  .summary { min-height: 5.5rem; padding: 3rem 0 0.5rem; }
-  h1 { margin: 0; font-size: clamp(1.75rem, 6vw, 2.5rem); font-weight: 700; line-height: 1.15; text-wrap: balance; }
-  .summary p { margin: 0.5rem 0 0; color: var(--on-surface-variant); }
-  .summary .btn { margin-top: 1rem; }
+  .banner { margin-top: 1.5rem; padding: 1rem 1.25rem; border-radius: 0.5rem; background: #18743f; color: #fff; }
+  .banner--bad { background: #b91c1c; }
+  .banner--idle { background: var(--surface-container); color: var(--on-surface); }
+  h1 { margin: 0; font-size: 1.25rem; font-weight: 600; text-wrap: balance; }
+  .banner p { margin: 0.125rem 0 0; font-size: 0.875rem; opacity: 0.9; }
+  .banner .btn { margin-top: 0.75rem; }
 
   .state { color: var(--primary-color); font-size: 0.875rem; font-weight: 600; }
   .bad { color: var(--error-color); }
 
-  .columns { display: grid; gap: 2rem; align-items: start; }
   .days { display: flex; gap: 3px; height: 2.25rem; }
   .day { flex: 1; min-width: 0; padding: 0; border: 0; border-radius: 3px; background: var(--primary-color); }
   button.day { cursor: pointer; transition: transform 0.12s ease; }
@@ -234,12 +227,7 @@
   .day--down { background: var(--error-color); }
   .day--none { background: var(--surface-container-high); }
 
-  .ms { min-width: 4rem; text-align: right; }
-  .ms, .list-row__control, .list-row__desc { font-variant-numeric: tabular-nums; }
-
-  @media (min-width: 56rem) {
-    .columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); }
-  }
+  .list-row__control, .list-row__desc { font-variant-numeric: tabular-nums; }
 
   /* Sur téléphone, 90 barres seraient trop fines pour le doigt : les 30 dernières suffisent. */
   @media (max-width: 40rem) {
