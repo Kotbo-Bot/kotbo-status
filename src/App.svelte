@@ -16,6 +16,17 @@
   let selected = $state.raw<{ title: string; outages: Outage[] }>();
   let now = $state(Date.now());
   let dark = $state(false);
+  /** La langue visée : la pastille y glisse avant que la page ne se recharge. */
+  let target = $state(lang);
+
+  function switchLanguage(event: MouseEvent, code: typeof lang) {
+    // Ouvrir dans un nouvel onglet reste un lien ordinaire.
+    if (event.ctrlKey || event.metaKey || event.shiftKey || code === lang) return;
+    event.preventDefault();
+    target = code;
+    const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300;
+    setTimeout(() => (location.search = `?lang=${code}`), delay);
+  }
   /** Jour survolé : il reste actif entre deux barres, jusqu'à ce qu'on quitte la ligne. */
   let tip = $state.raw<{ day: string; text: string; x: number; y: number }>();
 
@@ -72,9 +83,9 @@
       <a href="https://dash.kotbo.fr">Dashboard</a>
       <a class="btn btn-tonal btn-sm" href="https://discord.gg/Anh9ed9WRz">{t.subscribe}</a>
       <!-- Deux langues : un sélecteur suffit. Des liens, car changer de langue recharge la page. -->
-      <div class="segmented" role="group" aria-label={t.language}>
-        {#each ['fr', 'en'] as code (code)}
-          <a class="segmented__option" href="?lang={code}" hreflang={code} aria-current={code === lang}>{code.toUpperCase()}</a>
+      <div class="segmented slider" class:slider--second={target === 'en'} role="group" aria-label={t.language}>
+        {#each ['fr', 'en'] as const as code (code)}
+          <a class={['segmented__option', code === target && 'picked']} href="?lang={code}" hreflang={code} aria-current={code === lang} onclick={(event) => switchLanguage(event, code)}>{code.toUpperCase()}</a>
         {/each}
       </div>
       <ThemeSwitch bind:dark />
@@ -208,10 +219,22 @@
   @media (min-width: 48rem) {
     :global(header .segmented__option) { min-height: 1.625rem; padding: 0 0.625rem; }
   }
-  header .segmented__option[aria-current="true"] {
+  /* Sélecteurs à deux choix : la pastille glisse avec la courbe du SlidingTabs de Kotbo UI. */
+  :global(.slider) { position: relative; gap: 0; overflow: hidden; }
+  :global(.slider::before) {
+    content: '';
+    position: absolute;
+    inset: 0.1875rem auto 0.1875rem 0.1875rem;
+    width: calc(50% - 0.1875rem);
+    border-radius: 9999px;
     background: var(--surface-container-highest);
-    color: var(--on-surface);
+    transition: transform 0.36s cubic-bezier(0.3, 1.35, 0.5, 1);
   }
+  :global(.slider--second::before) { transform: translateX(100%); }
+  :global(.slider .segmented__option) { position: relative; flex: 1 1 0; }
+  :global(.slider .segmented__option[aria-checked]) { background: transparent; box-shadow: none; }
+  :global(.slider .segmented__option[aria-checked="true"]), :global(.slider .picked) { color: var(--on-surface); }
+  @media (prefers-reduced-motion: reduce) { :global(.slider::before) { transition: none; } }
   .app-tooltip { width: max-content; transform: translateX(-50%); }
   .day--active { transform: scaleY(1.2); }
   footer { justify-content: flex-start; flex-wrap: wrap; margin-top: 2.5rem; }

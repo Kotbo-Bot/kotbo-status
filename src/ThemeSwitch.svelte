@@ -47,27 +47,10 @@
   }
 </script>
 
-<div class="segmented theme" class:theme--dark={theme === 'dark'} role="radiogroup" aria-label={t.theme}>
+<div class="segmented slider theme" class:slider--second={theme === 'dark'} role="radiogroup" aria-label={t.theme}>
   {#each THEMES as value (value)}
     <button type="button" class="segmented__option" role="radio" aria-checked={theme === value} aria-label={t.themes[value]} title={t.themes[value]} onclick={() => choose(value)}>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={ICONS[value]} /></svg>
     </button>
   {/each}
 </div>
-
-<style>
-  /* La pastille glisse d'un choix à l'autre, avec la courbe du SlidingTabs de Kotbo UI. */
-  .theme { position: relative; gap: 0; overflow: hidden; }
-  .theme::before {
-    content: '';
-    position: absolute;
-    inset: 0.1875rem auto 0.1875rem 0.1875rem;
-    width: calc(50% - 0.1875rem);
-    border-radius: 9999px;
-    background: var(--surface-container-highest);
-    transition: transform 0.36s cubic-bezier(0.3, 1.35, 0.5, 1);
-  }
-  .theme--dark::before { transform: translateX(100%); }
-  .theme .segmented__option[aria-checked] { position: relative; background: transparent; box-shadow: none; }
-  @media (prefers-reduced-motion: reduce) { .theme::before { transition: none; } }
-</style>
