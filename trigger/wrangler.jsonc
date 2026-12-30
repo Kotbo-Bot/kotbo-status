@@ -1,0 +1,7 @@
+{
+  "name": "kotbo-status-trigger",
+  "main": "worker.js",
+  "compatibility_date": "2026-06-14",
+  "workers_dev": false,
+  "triggers": { "crons": ["*/5 * * * *"] }
+}
