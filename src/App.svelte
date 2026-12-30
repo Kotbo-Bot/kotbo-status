@@ -79,7 +79,7 @@
 
     {#if status}
       {@const { services } = status}
-      <ListGroup title={t.services} footer={t.servicesHelp}>
+      <ListGroup title={t.services}>
         {#each SERVICES as id (id)}
           {@const measured = uptime(status, id, now)}
           {@const value = t.uptime(percent(measured.percent), measured.days)}
@@ -106,13 +106,18 @@
                 {/if}
               {/each}
             </div>
-            <span class="list-row__desc">{value}</span>
+            <div class="line list-row__desc">
+              <span class="from-long">{t.daysAgo(90)}</span>
+              <span class="from-short">{t.daysAgo(30)}</span>
+              <span>{value}</span>
+              <span>{t.today}</span>
+            </div>
           </div>
         {/each}
       </ListGroup>
 
       <div class="columns">
-        <ListGroup title={t.response} footer={t.responseHelp}>
+        <ListGroup title={t.response}>
           {#each MEASURED as id (id)}
             {@const values = lastDays(now, 30).map((key) => services[id].days[key]).filter((day) => day?.n).map((day) => day!.ms)}
             <div class="list-row">
@@ -195,7 +200,9 @@
   .columns { display: grid; gap: 2rem; align-items: start; }
   .days { display: flex; gap: 3px; height: 2.25rem; }
   .day { flex: 1; min-width: 0; padding: 0; border: 0; border-radius: 3px; background: var(--primary-color); }
-  button.day { cursor: pointer; }
+  button.day { cursor: pointer; transition: transform 0.12s ease; }
+  button.day:hover, button.day:focus-visible { transform: scaleY(1.2); }
+  .from-short { display: none; }
   .day--partial { background: var(--warning-color); }
   .day--down { background: var(--error-color); }
   .day--none { background: var(--surface-container-high); }
@@ -211,5 +218,7 @@
   /* Sur téléphone, 90 barres seraient trop fines pour le doigt : les 30 dernières suffisent. */
   @media (max-width: 40rem) {
     .day:nth-last-child(n + 31) { display: none; }
+    .from-long { display: none; }
+    .from-short { display: inline; }
   }
 </style>
