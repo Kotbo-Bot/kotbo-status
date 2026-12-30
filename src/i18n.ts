@@ -24,7 +24,7 @@ const fr = {
   failed: "Impossible de récupérer l'état des services.",
   retry: 'Réessayer',
   services: 'Services',
-  servicesHelp: 'Une barre par jour. En gris, aucune mesure. Clique sur une barre orange ou rouge pour voir ce qui s'est passé.',
+  servicesHelp: "Une barre par jour. En gris, aucune mesure. Clique sur une barre orange ou rouge pour voir ce qui s'est passé.",
   up: 'En ligne',
   outage: 'En panne',
   uptime: (value: string, days: number) => `${value} sur ${days} jours mesurés`,
