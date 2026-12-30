@@ -263,6 +263,13 @@
 
   /* Sur téléphone, 90 barres seraient trop fines pour le doigt : les 30 dernières suffisent. */
   @media (max-width: 40rem) {
+    /* En-tête : la marque et les réglages sur une ligne, les liens dessous. */
+    header { display: grid; grid-template-columns: 1fr auto auto; gap: 0.75rem 0.5rem; }
+    nav { display: contents; }
+    nav > .segmented { grid-area: 1 / 2; }
+    nav > :global(.theme) { grid-area: 1 / 3; }
+    nav > a[href*="dash"] { grid-area: 2 / 1; justify-self: start; }
+    nav > .btn { grid-area: 2 / 2 / auto / 4; justify-self: end; }
     .day:nth-last-child(n + 31) { display: none; }
     .from-long { display: none; }
     .from-short { display: inline; }

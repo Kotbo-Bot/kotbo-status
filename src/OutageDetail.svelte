@@ -1,13 +1,17 @@
 <!-- Détail d'une ou plusieurs pannes. Chargé au clic : la fenêtre de Kotbo UI embarque le registre d'icônes. -->
 <script lang="ts">
-  import { configureKotboUi, Modal, Timeline, type TimelineItem } from '@kotbo/ui';
+  import { BottomSheet, configureKotboUi, Modal, Timeline, type TimelineItem } from '@kotbo/ui';
   import { issueUrl, messages, type Comment } from './comments.ts';
   import { dateTime, list, period, t } from './i18n.ts';
   import { duration, type Outage } from './status.ts';
 
   const { title, outages, onclose }: { title: string; outages: Outage[]; onclose: () => void } = $props();
 
-  configureKotboUi({ messages: { common_close: () => t.close } });
+  configureKotboUi({ messages: { common_close: () => t.close, sheet_resize: () => t.resize } });
+
+  /** Sur téléphone, la feuille aimantée de Kotbo UI remplace la fenêtre. */
+  const phone = matchMedia('(max-width: 40rem)').matches;
+  const subtitle = $derived(outages.length === 1 ? when(outages[0]!) : '');
 
   /** Durée, jusqu'à maintenant si la panne est en cours. */
   const length = (start: string, end: string | null) => duration(start, end ?? new Date().toISOString());
@@ -30,7 +34,7 @@
   }
 </script>
 
-<Modal open {title} subtitle={outages.length === 1 ? when(outages[0]!) : ''} onClose={onclose} size="md">
+{#snippet detail()}
   {#each outages as outage (outage.start)}
     {@const total = length(outage.start, outage.end)}
     <article>
@@ -74,9 +78,20 @@
       {/if}
     </article>
   {/each}
-</Modal>
+{/snippet}
+
+{#if phone}
+  <BottomSheet open {title} {subtitle} {onclose} start={outages.length === 1 ? 'half' : 'full'}>
+    <div class="sheet-detail">{@render detail()}</div>
+  </BottomSheet>
+{:else}
+  <Modal open {title} {subtitle} onClose={onclose} size="md">
+    {@render detail()}
+  </Modal>
+{/if}
 
 <style>
+  .sheet-detail { padding: 0.25rem 0.5rem 1.5rem; }
   article + article { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--outline-variant); }
   h4, p { margin: 0; }
   h4 { font-size: 1rem; font-weight: 600; }
