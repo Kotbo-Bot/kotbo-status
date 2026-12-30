@@ -38,7 +38,6 @@ const fr = {
   ongoing: 'en cours',
   details: 'Voir ce qui se passe',
   since: (start: string) => `depuis le ${start}`,
-  period: (start: string, end: string) => `du ${start} au ${end}`,
   messages: "Messages de l'équipe",
   messagesLoading: 'Chargement des messages',
   messagesFailed: 'Messages indisponibles pour le moment. Tu peux les lire sur GitHub.',
@@ -75,7 +74,6 @@ const en: typeof fr = {
   ongoing: 'ongoing',
   details: "See what's going on",
   since: (start) => `since ${start}`,
-  period: (start, end) => `${start} to ${end}`,
   messages: 'Team updates',
   messagesLoading: 'Loading updates',
   messagesFailed: 'Updates are unavailable right now. You can read them on GitHub.',
@@ -99,7 +97,8 @@ export function ago(minutes: number): string {
 export const list = (items: string[]) => new Intl.ListFormat(lang).format(items);
 export const percent = (value: number) =>
   new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 2 }).format(value / 100);
-export const dateTime = (iso: string) =>
-  new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeStyle: 'short' }).format(new Date(iso));
+const dateTimeFormat = new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeStyle: 'short' });
+export const dateTime = (iso: string) => dateTimeFormat.format(new Date(iso));
+export const period = (start: string, end: string) => dateTimeFormat.formatRange(new Date(start), new Date(end));
 export const dayLabel = (key: string) =>
   new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(key));

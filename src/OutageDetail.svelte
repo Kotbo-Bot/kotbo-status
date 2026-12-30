@@ -1,7 +1,7 @@
 <!-- Détail d'une ou plusieurs pannes. Chargé au clic : la fenêtre de Kotbo UI embarque le registre d'icônes. -->
 <script lang="ts">
   import { configureKotboUi, Modal } from '@kotbo/ui';
-  import { dateTime, list, t } from './i18n.ts';
+  import { dateTime, list, period, t } from './i18n.ts';
   import { duration, type Outage } from './status.ts';
 
   const { title, outages, onclose }: { title: string; outages: Outage[]; onclose: () => void } = $props();
@@ -48,7 +48,7 @@
             <dt>{t.names[incident.service]}</dt>
             <dd>
               <strong>{incident.end ? duration(incident.start, incident.end) : t.ongoing}</strong>
-              <span>{incident.end ? t.period(dateTime(incident.start), dateTime(incident.end)) : t.since(dateTime(incident.start))}</span>
+              <span>{incident.end ? period(incident.start, incident.end) : t.since(dateTime(incident.start))}</span>
             </dd>
           </div>
         {/each}
