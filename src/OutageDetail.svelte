@@ -1,44 +1,17 @@
 <!-- Détail d'une ou plusieurs pannes. Chargé au clic : la fenêtre de Kotbo UI embarque le registre d'icônes. -->
 <script lang="ts">
   import { configureKotboUi, Modal } from '@kotbo/ui';
+  import { issueUrl, messages, type Comment } from './comments.ts';
   import { dateTime, list, period, t } from './i18n.ts';
   import { duration, type Outage } from './status.ts';
 
   const { title, outages, onclose }: { title: string; outages: Outage[]; onclose: () => void } = $props();
-
-  const REPO = 'Kotbo-Bot/kotbo-status';
-  const TEAM = ['OWNER', 'MEMBER', 'COLLABORATOR'];
-
-  interface Comment { body: string; created_at: string; author_association: string; user: { type: string } }
 
   configureKotboUi({ messages: { common_close: () => t.close } });
 
   /** Durée, jusqu'à maintenant si la panne est en cours. */
   const length = (start: string, end: string | null) => duration(start, end ?? new Date().toISOString());
   const when = ({ start, end }: Outage) => (end ? period(start, end) : t.since(dateTime(start)));
-
-  /**
-   * Messages de l'équipe sur les issues de la panne. Le dépôt est public : les autres auteurs sont ignorés,
-   * comme les messages automatiques, et un texte recopié sur plusieurs issues n'apparaît qu'une fois.
-   */
-  async function messages(issues: number[]): Promise<Comment[]> {
-    const pages: Comment[][] = await Promise.all(
-      issues.map(async (issue) => {
-        const response = await fetch(`https://api.github.com/repos/${REPO}/issues/${issue}/comments?per_page=100`, {
-          signal: AbortSignal.timeout(10_000),
-        });
-        if (!response.ok) throw new Error(`GitHub ${response.status}`);
-        return response.json();
-      }),
-    );
-    const seen = new Set<string>();
-    return pages
-      .flat()
-      .filter(({ body, author_association, user }) =>
-        TEAM.includes(author_association) && user.type !== 'Bot' && !body.startsWith('**Resolved:**'))
-      .toSorted((a, b) => a.created_at.localeCompare(b.created_at))
-      .filter(({ body }) => !seen.has(body.trim()) && seen.add(body.trim()));
-  }
 </script>
 
 {#snippet note(comment: Comment)}
@@ -97,7 +70,7 @@
       {#if outage.issues.length}
         <p class="issues">
           {#each outage.issues as issue (issue)}
-            <a class="btn btn-tonal btn-sm" href="https://github.com/{REPO}/issues/{issue}" target="_blank" rel="noopener noreferrer">
+            <a class="btn btn-tonal btn-sm" href={issueUrl(issue)} target="_blank" rel="noopener noreferrer">
               {t.issue(issue)}
             </a>
           {/each}
